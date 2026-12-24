@@ -42,7 +42,8 @@ git commit -m "update personal greeting"
 git push
 ```
 
-推送到 `main` 后，GitHub Actions 会自动构建并发布到 GitHub Pages。
+`pnpm build` 会把成品输出到 `docs/`。推送到 `main` 后，
+GitHub Pages 直接从 `main` 分支的 `/docs` 目录发布，无需 Actions 或服务器。
 
 ## 本地开发
 
