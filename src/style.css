@@ -1250,6 +1250,19 @@ a.tool-btn {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92), 0 0 18px var(--accent-soft);
 }
 
+.poetry-sign {
+  min-height: 1.25em;
+  margin-top: 10px;
+  font-family: "Great Vibes", "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, calc(2.6 * var(--view-w)), 38px);
+  line-height: 1.25;
+  text-align: right;
+  letter-spacing: 0.04em;
+  color: var(--greeting-color);
+  text-shadow: var(--greeting-shadow);
+}
+
 .intro-poetry.poetry-font-ready .poetry-to,
 .intro-poetry.poetry-font-ready .poetry-lines {
   font-family: "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "STSong", "FangSong", "Noto Serif SC", Georgia, serif;
@@ -1338,6 +1351,11 @@ a.tool-btn {
     font-size: clamp(20px, calc(5.4 * var(--view-w)), 25px);
     line-height: 1.78;
     letter-spacing: 0.08em;
+  }
+
+  .poetry-sign {
+    font-size: clamp(28px, calc(7 * var(--view-w)), 40px);
+    text-align: center;
   }
 
   .blessing-input,

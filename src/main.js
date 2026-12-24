@@ -6,7 +6,6 @@ import { HandController } from './interaction/HandController.js';
 import { Controls } from './ui/Controls.js';
 import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
-import { PhotoStore } from './storage/PhotoStore.js';
 import { PERSONALIZATION } from './config/personalization.js';
 
 const canvas = document.getElementById('scene');
@@ -44,8 +43,6 @@ async function start() {
     !experience.introCompleted || Boolean(controls?.openingPlaying) || experience.photoFireworks.playing
   );
 
-  const photoStore = new PhotoStore();
-
   const experience = new Experience(canvas, {
     onStatus: (info) => controls?.updateStatus(info),
     onError: (msg) => showFatalError(msg),
@@ -68,11 +65,6 @@ async function start() {
       syncPlayback();
       handController.schedulePreload();
     },
-    onFocusChange: (photoId) => {
-      controls?.syncModeUI();
-      if (photoId) sound.playSfx('flip');
-    },
-    onReticleUpdate: (st) => controls?.updateReticle(st),
     onCanvasTap: () => landscape?.toggleControls(),
     onPhotoFireworksChange: (playing, failed) => {
       controls?.syncPhotoFireworksUI(playing, failed);
@@ -89,20 +81,12 @@ async function start() {
     onFireworksGesture: () => controls?.startFireworks(),
     onModeCommand: (mode) => {
       if (experience.photoFireworks.playing) return;
-      if (mode === 'SCATTER' && experience.mode === 'FOCUS') return;
       if (experience.mode !== mode) {
         experience.setMode(mode);
         controls?.syncModeUI();
         sound.playSfx(mode === 'SCATTER' ? 'explode' : 'gather');
       }
     },
-    hasPhotos: () =>
-      experience.photoWall.hasVisiblePhotos() &&
-      (experience.mode === 'SCATTER' || experience.mode === 'FOCUS'),
-    onPinchGrab: (ndcX, ndcY) => {
-      experience.grabNearestPhoto(ndcX, ndcY, true);
-    },
-    onPinchRelease: () => experience.releasePinchedPhoto(),
     onPinchSpark: (ndcX, ndcY) => {
       experience.triggerSparkAtNDC(ndcX, ndcY);
     },
@@ -114,7 +98,6 @@ async function start() {
   controls = new Controls({
     experience,
     handController,
-    photoStore,
     sound,
     onOpeningPlaybackChange: syncPlayback,
   });

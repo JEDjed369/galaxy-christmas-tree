@@ -1,5 +1,4 @@
 import { THEMES, THEME_ORDER } from '../config/themes.js';
-import { normalizeImageFile } from '../storage/PhotoStore.js';
 import { BlessingFinale } from './BlessingFinale.js';
 import { PERSONALIZATION } from '../config/personalization.js';
 import {
@@ -9,13 +8,10 @@ import {
   exitFullscreen,
 } from './MobileLandscape.js';
 
-const MAX_PHOTOS = 25;
-
 export class Controls {
-  constructor({ experience, handController, photoStore, sound = null, onOpeningPlaybackChange }) {
+  constructor({ experience, handController, sound = null, onOpeningPlaybackChange }) {
     this.experience = experience;
     this.handController = handController;
-    this.photoStore = photoStore;
     this.sound = sound;
     this.openingPlaying = false;
     this.onOpeningPlaybackChange = onOpeningPlaybackChange;
@@ -29,8 +25,6 @@ export class Controls {
     this.themeGroup = document.getElementById('theme-group');
     this.selectQuality = document.getElementById('select-quality');
     this.btnCam = document.getElementById('btn-cam');
-    this.btnPhotos = document.getElementById('btn-photos');
-    this.photoBadge = document.getElementById('photo-badge');
     this.btnReset = document.getElementById('btn-reset');
     this.btnFull = document.getElementById('btn-full');
     this.btnToolbarHide = document.getElementById('btn-toolbar-hide');
@@ -38,15 +32,6 @@ export class Controls {
     this.btnSound = document.getElementById('btn-sound');
     this.btnMusicNext = document.getElementById('btn-music-next');
     this.toolbarHidden = false;
-
-    this.photoInput = document.getElementById('photo-input');
-    this.photoModal = document.getElementById('photo-modal');
-    this.photoModalTitle = document.getElementById('photo-modal-title');
-    this.photoModalStatus = document.getElementById('photo-modal-status');
-    this.btnPhotoClose = document.getElementById('btn-photo-close');
-    this.btnPhotoUpload = document.getElementById('btn-photo-upload');
-    this.btnPhotoClear = document.getElementById('btn-photo-clear');
-    this.photoGrid = document.getElementById('photo-grid');
 
     this.camHud = document.getElementById('cam-hud');
     this.handReticle = document.getElementById('hand-reticle');
@@ -65,6 +50,7 @@ export class Controls {
     this.poetryLetter = document.getElementById('poetry-letter');
     this.poetryToEl = document.getElementById('poetry-to');
     this.poetryLinesEl = document.getElementById('poetry-lines');
+    this.poetrySignEl = document.getElementById('poetry-sign');
     this.poetryTimers = [];
     this.poetryRunId = 0;
     this.finale = new BlessingFinale(
@@ -97,13 +83,12 @@ export class Controls {
     this.syncFullscreenUI();
     this.syncSoundUI();
     this.sound?.setOnChange?.(() => this.syncSoundUI());
-    this.storedPhotosReady = this._loadStoredPhotos();
 
     this.setToolbarHidden(true);
   }
 
   _getBlessingChars(blessing = this.blessing) {
-    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '圣诞快乐']
+    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '']
       .join('').replace(/\s+/g, '');
     return Array.from(new Set(text));
   }
@@ -185,6 +170,7 @@ export class Controls {
     this.introPoetry.classList.remove('is-visible', 'is-fading');
     this.poetryToEl.textContent = '';
     this.poetryLinesEl.innerHTML = '';
+    this.poetrySignEl.textContent = '';
   }
 
   _setOpeningPlaying(playing) {
@@ -271,15 +257,33 @@ export class Controls {
       t += 120;
     });
 
+    // 落款单独放在祝福信末尾
+    const signChars = Array.from(this.blessing.sender || '');
+    let signCursor = null;
+    if (signChars.length) {
+      this.poetrySignEl.textContent = '';
+      signCursor = document.createElement('span');
+      signCursor.className = 'typing-cursor';
+      t += 140;
+      signChars.forEach((_, si) => {
+        schedule(() => {
+          this.poetrySignEl.textContent = signChars.slice(0, si + 1).join('');
+          this.poetrySignEl.appendChild(signCursor);
+        }, t);
+        t += 46;
+      });
+      lastCharacterAt = t - 46;
+    }
+
     // 最后一个字出现后淡出 3 秒，再检查是否有内容可播放。
     schedule(() => {
       cursor.remove();
+      signCursor?.remove();
       this.introPoetry.classList.add('is-fading');
       this.introPoetry.classList.remove('is-visible');
-      schedule(async () => {
+      schedule(() => {
         this._clearIntroPoetry();
         const finaleRunId = this.poetryRunId;
-        await this.storedPhotosReady;
         if (finaleRunId !== this.poetryRunId) return;
         this.finale.play(this.blessing, () => {
           if (this.experience.mode === 'TREE') this.experience.startPhotoFireworks();
@@ -326,7 +330,7 @@ export class Controls {
         this.hintEl.textContent = '单指旋转 · 双指缩放 · 点击撒星光';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光/照片 · G 抓照片 · Space 暂停 · X 星云';
+          '拖拽旋转 · 滚轮缩放 · 点击撒星光 · Space 暂停 · X 星云';
       }
     };
     this._updateHintText();
@@ -395,14 +399,14 @@ export class Controls {
   }
 
   _syncGreetingVisibility() {
-    const hidden = this.experience.mode !== 'TREE' || this.experience.photoFireworks.hasPhotos;
+    const hidden = this.experience.mode !== 'TREE';
     this.greetingEl.inert = hidden;
     this.greetingEl.classList.toggle('greeting-hidden', hidden);
   }
 
   updateStatus({ count, ms, mode, theme, fps }) {
     const modeText =
-      mode === 'SCATTER' ? '星云态' : mode === 'FOCUS' ? '照片聚焦' : '圣诞树';
+      mode === 'SCATTER' ? '星云态' : '圣诞树';
     const fpsPart = fps ? ` · ${fps} FPS` : '';
     const timePart = ms !== undefined ? ` · ${ms} ms` : '';
     this.statusEl.textContent = `${count.toLocaleString()} 粒子 · ${theme} · ${modeText}${fpsPart}${timePart}`;
@@ -418,111 +422,13 @@ export class Controls {
       this.finale.cancel();
     }
     if (failed) {
-      this.openPhotoModal();
-      this._setPhotoModalStatus('这些照片暂时无法读取，烟花秀没有播放。');
+      this._showToast('烟花秀暂时无法播放。');
     }
   }
 
   playFireworksWithoutPhotos(complete) {
     this.plainFireworksActive = true;
     this.finale.play(this.blessing, complete, { standalone: true });
-  }
-
-  async _loadStoredPhotos() {
-    if (!this.photoStore) return;
-    await this.photoStore.init();
-    const list = await this.photoStore.getAll();
-    for (const item of list) {
-      this.experience.photoWall.addPhoto(item);
-    }
-    this.refreshPhotoUI();
-  }
-
-  _setPhotoModalStatus(message) {
-    if (!this.photoModalStatus) return;
-    this.photoModalStatus.textContent = message || '';
-    this.photoModalStatus.classList.toggle('hidden', !message);
-  }
-
-  refreshPhotoUI() {
-    const items = this.experience.photoWall.items;
-    const count = items.length;
-    this.photoBadge.textContent = String(count);
-    this.photoBadge.classList.toggle('hidden', count === 0);
-
-    if (this.photoModalTitle) {
-      this.photoModalTitle.textContent = `星河照片挂件（${count} / ${MAX_PHOTOS}）`;
-    }
-    if (this.btnPhotoUpload) {
-      this.btnPhotoUpload.disabled = count >= MAX_PHOTOS;
-    }
-    if (count >= MAX_PHOTOS && !this.photoModalStatus?.textContent) {
-      this._setPhotoModalStatus(
-        `每位用户最多上传 ${MAX_PHOTOS} 张照片，如需更换请先删除已有照片。`
-      );
-    } else if (
-      count < MAX_PHOTOS &&
-      this.photoModalStatus?.textContent?.includes('如需更换请先删除')
-    ) {
-      this._setPhotoModalStatus('');
-    }
-
-    this.photoGrid.innerHTML = '';
-    if (!count) {
-      const empty = document.createElement('div');
-      empty.className = 'photo-empty';
-      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到圣诞树。';
-      this.photoGrid.appendChild(empty);
-      return;
-    }
-
-    for (const item of items) {
-      const card = document.createElement('div');
-      card.className = 'photo-thumb-card';
-      card.title = '点击在 3D 场景中聚焦观赏';
-
-      const img = document.createElement('img');
-      img.src = item.dataUrl;
-      img.alt = '照片挂件';
-
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'photo-thumb-del';
-      del.textContent = '×';
-      del.title = '删除照片';
-      del.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await this.photoStore?.remove(item.id);
-        this.experience.photoWall.removePhoto(item.id);
-        if (this.experience.focusedPhotoId === item.id) {
-          this.experience.exitFocus();
-        }
-        this.refreshPhotoUI();
-      });
-
-      card.addEventListener('click', () => {
-        if (!this.experience.photoWall.visible) {
-          this.experience.photoWall.setVisible(true);
-        }
-        this.closePhotoModal();
-        this.experience.focusPhoto(item.id);
-        this.syncModeUI();
-      });
-
-      card.appendChild(img);
-      card.appendChild(del);
-      this.photoGrid.appendChild(card);
-    }
-  }
-
-  openPhotoModal() {
-    this._setPhotoModalStatus('');
-    this.refreshPhotoUI();
-    this.photoModal.classList.remove('hidden');
-  }
-
-  closePhotoModal() {
-    this.photoModal.classList.add('hidden');
   }
 
   setCamCollapsed(collapsed) {
@@ -729,66 +635,6 @@ export class Controls {
       this.handController.stop();
     });
 
-    this.btnPhotos?.addEventListener('click', () => this.openPhotoModal());
-    this.btnPhotoClose?.addEventListener('click', () => this.closePhotoModal());
-    this.photoModal?.addEventListener('click', (e) => {
-      if (e.target === this.photoModal) this.closePhotoModal();
-    });
-
-    this.btnPhotoUpload?.addEventListener('click', () => this.photoInput.click());
-    this.photoInput?.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      e.target.value = '';
-      if (!files.length) return;
-      const remaining = Math.max(0, MAX_PHOTOS - this.experience.photoWall.items.length);
-      if (remaining <= 0) {
-        this._setPhotoModalStatus(
-          `每位用户最多上传 ${MAX_PHOTOS} 张照片，请先删除部分照片后再上传。`
-        );
-        this.refreshPhotoUI();
-        return;
-      }
-      const accepted = files.slice(0, remaining);
-      const skipped = files.length - accepted.length;
-      let added = 0;
-      for (const file of accepted) {
-        if (this.experience.photoWall.items.length >= MAX_PHOTOS) break;
-        try {
-          const normalized = await normalizeImageFile(file);
-          const item = {
-            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            ...normalized,
-          };
-          await this.photoStore?.add(item);
-          this.experience.photoWall.addPhoto(item);
-          added++;
-        } catch (err) {
-          console.warn('Upload photo skipped:', err);
-        }
-      }
-      if (skipped > 0) {
-        this._setPhotoModalStatus(
-          `每位用户最多上传 ${MAX_PHOTOS} 张照片，已添加前 ${added} 张（超出 ${skipped} 张未导入）。`
-        );
-      } else {
-        this._setPhotoModalStatus('');
-      }
-      if (!this.experience.photoWall.visible) {
-        this.experience.photoWall.setVisible(true);
-      }
-      this.refreshPhotoUI();
-    });
-
-    this.btnPhotoClear?.addEventListener('click', async () => {
-      await this.photoStore?.clear();
-      this.experience.photoWall.clear();
-      if (this.experience.mode === 'FOCUS') {
-        this.experience.exitFocus();
-      }
-      this._setPhotoModalStatus('');
-      this.refreshPhotoUI();
-    });
-
     this.btnReset.addEventListener('click', () => {
       const prevMode = this.experience.mode;
       this.experience.resetView();
@@ -806,17 +652,9 @@ export class Controls {
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!this.photoModal.classList.contains('hidden')) {
-          this.closePhotoModal();
-          return;
-        }
         if (this.experience.photoFireworks.playing) {
           this.experience.photoFireworks.stop();
           return;
-        }
-        if (this.experience.mode === 'FOCUS') {
-          this.experience.exitFocus();
-          this.syncModeUI();
         }
         return;
       }
@@ -847,13 +685,6 @@ export class Controls {
       } else if (k === 'i') {
         this.experience.replayIntro();
         this.syncModeUI();
-      } else if (k === 'g') {
-        if (this.experience.photoWall.hasVisiblePhotos()) {
-          this.experience.grabNearestPhoto(0, 0);
-          this.syncModeUI();
-        } else {
-          this.openPhotoModal();
-        }
       } else if (k === 'f') {
         this._toggleFullscreen();
       } else if (k === 'h') {

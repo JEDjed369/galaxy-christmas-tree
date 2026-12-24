@@ -99,7 +99,7 @@ export class Experience {
       window.matchMedia('(pointer: coarse)').matches ||
       Math.min(window.innerWidth, window.innerHeight) < 650;
 
-    this.quality = 'medium';
+    this.quality = 'high';
     this.themeId = 'classicEmerald';
     this.targetTheme = THEMES[this.themeId];
 

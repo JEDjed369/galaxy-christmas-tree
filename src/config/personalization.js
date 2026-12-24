@@ -3,17 +3,15 @@
 export const PERSONALIZATION = {
   // 页面左上方的大标题
   greeting: 'Merry Christmas',
-  // 开场结束后逐字出现的祝福信，以及最后的烟花文字
+  // 开场结束后逐字出现的祝福信
   blessing: {
-    to: 'TO: 亲爱的你',
+    to: '',
     lines: [
-      '圣诞快乐！',
-      '但愿这个冬天，爱与好运同在，',
-      '在无法预料的未来里，',
-      '我们平安就好。',
-      '祝眉目舒展，顺问冬安。',
+      '星光落树，喜乐赴冬。',
+      '岁末圣诞，万事温暖。',
     ],
-    sender: '',
-    fireworkText: '圣诞快乐',
+    sender: 'JED',
+    // 留空：烟花上不再显示文字
+    fireworkText: '',
   },
 };

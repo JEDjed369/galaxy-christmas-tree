@@ -84,14 +84,15 @@ function sampleText(mask, ctx, lines, size, width) {
   return { points, height };
 }
 
-function layoutText(sender, message, width, height) {
+function layoutText(message, width, height) {
+  if (!message) return [];
   const mask = document.createElement('canvas');
   const ctx = mask.getContext('2d', { willReadFrequently: true });
   const widthOf = (text) => ctx.measureText(text).width;
   const preferred = Math.min(width * (width >= 820 ? 0.076 : 0.125), height * 0.132, 118);
   const maxWidth = width * 0.86;
   ctx.font = textFont(preferred);
-  const groups = [sender, message].filter(Boolean).map((text) => wrapText(text, maxWidth, preferred, widthOf));
+  const groups = [wrapText(message, maxWidth, preferred, widthOf)];
   const widest = Math.max(...groups.flat().map(widthOf));
   const rowCount = groups.reduce((sum, lines) => sum + lines.length, 0);
   const size = Math.min(preferred, preferred * maxWidth / widest, height * 0.65 / (1.18 * rowCount + 0.30));
@@ -260,9 +261,8 @@ export class BlessingFinale {
       complete();
       return;
     }
-    const sender = clean(blessing.sender, 16);
-    const message = clean(blessing.fireworkText, 24) || '圣诞快乐';
-    this.canvas.setAttribute('aria-label', [sender, message].filter(Boolean).join(' · '));
+    const message = clean(blessing.fireworkText, 24);
+    this.canvas.setAttribute('aria-label', message || '烟花秀');
     this.canvas.hidden = false;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -307,7 +307,7 @@ export class BlessingFinale {
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        labels = layoutText(sender, message, w, h);
+        labels = layoutText(message, w, h);
       }
       const selected = this.getTheme();
       if (selected !== theme) {
@@ -332,13 +332,15 @@ export class BlessingFinale {
         drawBurst(ctx, centerBurst, elapsed, width, height, radius);
       }
       if (age >= 0) {
-        if (!textChimed) {
+        if (!textChimed && labels.length) {
           textChimed = true;
           this.onSound('chime');
         }
-        const ignition = reduced ? 1 : 0.48 + 0.52 * unit(age / 0.22);
-        const alpha = ignition * unit((TEXT_SECONDS - age) / 1.05);
-        drawBlessing(ctx, labels, width, age, alpha, reduced, theme, letterSpark);
+        if (labels.length) {
+          const ignition = reduced ? 1 : 0.48 + 0.52 * unit(age / 0.22);
+          const alpha = ignition * unit((TEXT_SECONDS - age) / 1.05);
+          drawBlessing(ctx, labels, width, age, alpha, reduced, theme, letterSpark);
+        }
       }
       this.frame = requestAnimationFrame(render);
     };
