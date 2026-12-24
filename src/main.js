@@ -1,51 +1,24 @@
 import './style.css';
+import '@fontsource/great-vibes/400.css';
+import '@fontsource/long-cang/400.css';
 import { Experience } from './scene/Experience.js';
 import { HandController } from './interaction/HandController.js';
 import { Controls } from './ui/Controls.js';
 import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
-import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
+import { PERSONALIZATION } from './config/personalization.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
 const errorTitle = document.getElementById('webgl-error-title');
 const errorText = document.getElementById('webgl-error-text');
-const sharedId = new URL(location.href).searchParams.get('s');
-let sharedTree;
+document.title = `${PERSONALIZATION.greeting} · 星河粒子圣诞树`;
 
 function showFatalError(msg) {
+  errorTitle.textContent = '无法启动 3D 星河场景';
   errorText.textContent = msg;
   errorOverlay.classList.remove('hidden');
-  if (sharedId === null) return;
-
-  const fallback = document.getElementById('share-fallback');
-  fallback.classList.remove('hidden');
-  const makeTree = document.createElement('a');
-  makeTree.href = treeShareUrl();
-  makeTree.className = 'tool-btn';
-  makeTree.textContent = '制作我的圣诞树';
-  errorTitle.textContent = sharedTree?.greeting || '无法打开圣诞树分享';
-  fallback.replaceChildren();
-  if (sharedTree) {
-    const blessing = document.createElement('p');
-    blessing.textContent = [sharedTree.blessing?.to, ...(sharedTree.blessing?.lines || [])].filter(Boolean).join('\n');
-    const grid = document.createElement('div');
-    grid.className = 'photo-grid';
-    for (const photo of sharedTree.photos) {
-      const original = document.createElement('a');
-      original.className = 'photo-thumb-card';
-      original.href = photo.url;
-      const img = document.createElement('img');
-      img.src = photo.url;
-      img.alt = '查看分享照片';
-      img.loading = 'lazy';
-      original.append(img);
-      grid.append(original);
-    }
-    fallback.append(blessing, grid);
-  }
-  fallback.append(makeTree);
 }
 
 async function start() {
@@ -65,20 +38,13 @@ async function start() {
   }
   document.addEventListener('visibilitychange', () => sound.setPageHidden(document.hidden));
 
-  if (sharedId !== null) {
-    errorTitle.textContent = '正在打开圣诞树分享';
-    errorText.textContent = '正在读取照片和祝福…';
-    errorOverlay.classList.remove('hidden');
-    sharedTree = await readTreeShare(sharedId);
-    errorOverlay.classList.add('hidden');
-  }
   let controls = null;
   let landscape;
   const syncPlayback = () => landscape?.setPlaying(
     !experience.introCompleted || Boolean(controls?.openingPlaying) || experience.photoFireworks.playing
   );
 
-  const photoStore = sharedTree ? null : new PhotoStore();
+  const photoStore = new PhotoStore();
 
   const experience = new Experience(canvas, {
     onStatus: (info) => controls?.updateStatus(info),
@@ -149,7 +115,6 @@ async function start() {
     experience,
     handController,
     photoStore,
-    sharedTree,
     sound,
     onOpeningPlaybackChange: syncPlayback,
   });

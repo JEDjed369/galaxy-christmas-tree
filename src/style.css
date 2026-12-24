@@ -118,7 +118,7 @@ body.landscape-rotated #scene {
   letter-spacing: 0.025em;
   color: var(--greeting-color);
   text-shadow: var(--greeting-shadow);
-  cursor: text;
+  cursor: default;
   user-select: none;
   padding: 6px 14px;
   border-radius: 10px;
@@ -128,22 +128,6 @@ body.landscape-rotated #scene {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.greeting:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(16, 10, 22, 0.28);
-}
-
-.greeting[contenteditable="true"] {
-  user-select: text;
-  outline: none;
-  border-color: var(--accent);
-  background: rgba(12, 8, 18, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  max-width: calc(72 * var(--view-w));
-  white-space: normal;
 }
 
 .toolbar {
@@ -551,7 +535,20 @@ option {
   z-index: 3;
   font: 11px/1.2 Georgia, serif;
   color: rgba(248, 219, 166, 0.44);
-  pointer-events: none;
+  text-align: right;
+  pointer-events: auto;
+}
+
+.brand-mark a {
+  display: block;
+  margin-top: 3px;
+  color: inherit;
+  font-size: 9px;
+  text-decoration: none;
+}
+
+.brand-mark a:hover {
+  text-decoration: underline;
 }
 
 .error-overlay {
@@ -1220,17 +1217,12 @@ a.tool-btn {
   top: calc(25 * var(--view-h));
   max-width: calc(32 * var(--view-w));
   text-align: left;
-  pointer-events: auto;
-  cursor: text;
+  pointer-events: none;
+  cursor: default;
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid transparent;
   transition: border-color 0.25s ease, background 0.25s ease;
-}
-
-.poetry-letter:hover {
-  border-color: rgba(255, 232, 204, 0.2);
-  background: rgba(14, 10, 22, 0.32);
 }
 
 .intro-poetry.is-fading .poetry-letter {
