@@ -232,7 +232,7 @@ export class Controls {
         }, t);
         t += 72;
       });
-      lastCharacterAt = t - 36;
+      lastCharacterAt = t - 72;
       t += 240;
     }
 
@@ -253,7 +253,7 @@ export class Controls {
         }, t);
         t += 76;
       });
-      lastCharacterAt = t - 38;
+      lastCharacterAt = t - 76;
       t += 240;
     });
 
@@ -272,7 +272,7 @@ export class Controls {
         }, t);
         t += 92;
       });
-      lastCharacterAt = t - 46;
+      lastCharacterAt = t - 92;
     }
 
     // 最后一个字出现后淡出 3 秒，再检查是否有内容可播放。
