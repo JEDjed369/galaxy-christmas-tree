@@ -221,7 +221,7 @@ export class Controls {
     const cursor = document.createElement('span');
     cursor.className = 'typing-cursor';
 
-    let t = 80;
+    let t = 160;
     let lastCharacterAt = t;
     const toChars = Array.from(this.blessing.to || '');
     if (toChars.length) {
@@ -230,10 +230,10 @@ export class Controls {
           this.poetryToEl.textContent = toChars.slice(0, i + 1).join('');
           this.poetryToEl.appendChild(cursor);
         }, t);
-        t += 36;
+        t += 72;
       });
       lastCharacterAt = t - 36;
-      t += 160;
+      t += 240;
     }
 
     (this.blessing.lines || []).forEach((lineText) => {
@@ -251,10 +251,10 @@ export class Controls {
           lineDiv.textContent = chars.slice(0, ci + 1).join('');
           lineDiv.appendChild(cursor);
         }, t);
-        t += 38;
+        t += 76;
       });
       lastCharacterAt = t - 38;
-      t += 120;
+      t += 240;
     });
 
     // 落款单独放在祝福信末尾
@@ -264,13 +264,13 @@ export class Controls {
       this.poetrySignEl.textContent = '';
       signCursor = document.createElement('span');
       signCursor.className = 'typing-cursor';
-      t += 140;
+      t += 280;
       signChars.forEach((_, si) => {
         schedule(() => {
           this.poetrySignEl.textContent = signChars.slice(0, si + 1).join('');
           this.poetrySignEl.appendChild(signCursor);
         }, t);
-        t += 46;
+        t += 92;
       });
       lastCharacterAt = t - 46;
     }
